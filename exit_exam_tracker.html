@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Exit Exam Tracker</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.19.0/dist/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:    #000;
+    --bg1:   #0a0a0a;
+    --bg2:   #111;
+    --bg3:   #1a1a1a;
+    --bg4:   #222;
+    --line:  #1a1a1a;
+    --line2: #252525;
+
+    --txt0: #ededed;
+    --txt1: #888;
+    --txt2: #555;
+    --txt3: #2a2a2a;
+
+    --radius: 6px;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--txt0);
+    font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #shell { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }
+
+  /* topbar */
+  #topbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 16px; height: 48px;
+    background: var(--bg1); border-bottom: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  .logo {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px; font-weight: 600; color: var(--txt0);
+    letter-spacing: -0.02em;
+  }
+  .logo i { font-size: 16px; color: var(--txt0); }
+
+  .top-stats { display: flex; gap: 4px; margin-left: auto; }
+  .tstat {
+    font-size: 11px; color: var(--txt2);
+    padding: 3px 9px;
+    background: var(--bg2); border: 1px solid var(--line2);
+    border-radius: 4px;
+  }
+  .tstat strong { color: var(--txt0); font-weight: 500; }
+
+  /* progress */
+  #prog-wrap {
+    flex-shrink: 0; padding: 0 16px; height: 34px;
+    background: var(--bg1); border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .prog-label { font-size: 11px; color: var(--txt2); white-space: nowrap; }
+  .prog-track { flex: 1; height: 2px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .prog-fill {
+    height: 100%; background: var(--txt0); border-radius: 2px;
+    transition: width 0.5s cubic-bezier(.4,0,.2,1);
+  }
+  .prog-pct { font-size: 11px; font-weight: 500; color: var(--txt1); min-width: 28px; text-align: right; }
+
+  #body { display: flex; flex: 1; overflow: hidden; }
+
+  /* sidebar */
+  #sidebar {
+    width: 216px; flex-shrink: 0;
+    background: var(--bg1); border-right: 1px solid var(--line);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  #sidebar-scroll { flex: 1; overflow-y: auto; padding: 6px 0; }
+  #sidebar-scroll::-webkit-scrollbar { width: 0; }
+
+  .sb-heading {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.07em;
+    text-transform: uppercase; color: var(--txt3); padding: 8px 12px 4px;
+  }
+
+  .course-btn {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 12px; cursor: pointer; border: none; background: none;
+    width: 100%; text-align: left; color: var(--txt1);
+    font-size: 12px; font-family: inherit;
+    transition: background 0.1s, color 0.1s;
+    position: relative;
+  }
+  .course-btn:hover { background: var(--bg2); color: var(--txt0); }
+  .course-btn.active { background: var(--bg3); color: var(--txt0); }
+  .course-btn.active::before {
+    content: '';
+    position: absolute; left: 0; top: 25%; bottom: 25%;
+    width: 2px; background: var(--txt0); border-radius: 2px;
+  }
+  .course-btn .cb-icon { font-size: 13px; flex-shrink: 0; color: var(--txt3); }
+  .course-btn.active .cb-icon { color: var(--txt1); }
+  .course-btn .cb-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .course-btn .cb-badge {
+    font-size: 10px; padding: 1px 5px; border-radius: 3px;
+    background: var(--bg3); color: var(--txt2);
+    border: 1px solid var(--line2); flex-shrink: 0;
+    font-variant-numeric: tabular-nums;
+  }
+  .course-btn.active .cb-badge { background: var(--bg4); color: var(--txt1); border-color: var(--line2); }
+
+  #add-course-row {
+    padding: 8px 10px; border-top: 1px solid var(--line); flex-shrink: 0;
+  }
+  #add-course-row input {
+    width: 100%; padding: 6px 9px;
+    background: var(--bg2); border: 1px solid var(--line2);
+    border-radius: var(--radius); color: var(--txt0);
+    font-size: 12px; outline: none; font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  #add-course-row input::placeholder { color: var(--txt3); }
+  #add-course-row input:focus { border-color: var(--txt2); }
+
+  /* main */
+  #main { flex: 1; display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+  #main-header {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 20px; border-bottom: 1px solid var(--line);
+    flex-shrink: 0; background: var(--bg1); flex-wrap: wrap;
+  }
+  #main-title { font-size: 13px; font-weight: 500; flex: 1; color: var(--txt0); letter-spacing: -0.01em; }
+  #main-sub { font-size: 11px; color: var(--txt2); margin-top: 1px; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border-radius: var(--radius);
+    border: 1px solid var(--line2); background: var(--bg2);
+    color: var(--txt1); font-size: 11px; cursor: pointer;
+    font-family: inherit; transition: background 0.1s, color 0.1s, border-color 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--bg3); color: var(--txt0); }
+  .btn i { font-size: 13px; }
+  .btn-primary { background: var(--txt0); border-color: transparent; color: #000; font-weight: 500; }
+  .btn-primary:hover { background: #ccc; color: #000; }
+  .btn-ghost { background: none; border-color: transparent; color: var(--txt2); }
+  .btn-ghost:hover { background: var(--bg2); color: var(--txt0); border-color: var(--line2); }
+
+  #main-scroll { flex: 1; overflow-y: auto; padding: 20px 24px; }
+  #main-scroll::-webkit-scrollbar { width: 0; }
+
+  /* chapter input */
+  #add-ch-row { display: flex; gap: 6px; margin-bottom: 24px; }
+  #add-ch-row input {
+    flex: 1; padding: 7px 11px;
+    background: var(--bg2); border: 1px solid var(--line2);
+    border-radius: var(--radius); color: var(--txt0);
+    font-size: 12px; outline: none; font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  #add-ch-row input::placeholder { color: var(--txt3); }
+  #add-ch-row input:focus { border-color: var(--txt2); }
+
+  /* groups */
+  .group-label {
+    font-size: 10px; font-weight: 500; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--txt3);
+    margin-bottom: 6px; display: flex; align-items: center; gap: 5px;
+  }
+  .group-label i { font-size: 12px; }
+  .group-label.g-progress { color: var(--txt2); }
+  .group-label.g-done { color: var(--txt1); }
+
+  .ch-list { display: flex; flex-direction: column; gap: 2px; }
+
+  .ch-row {
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px;
+    background: var(--bg1); border: 1px solid var(--line);
+    border-radius: var(--radius); cursor: pointer;
+    transition: background 0.12s, border-color 0.12s;
+  }
+  .ch-row:hover { background: var(--bg2); border-color: var(--line2); }
+  .ch-row.st-progress { background: var(--bg1); border-color: var(--line2); }
+  .ch-row.st-done { background: var(--bg1); border-color: var(--line); opacity: 0.6; }
+  .ch-row.st-done:hover { opacity: 1; background: var(--bg2); }
+
+  .ch-dot {
+    width: 16px; height: 16px; border-radius: 50%;
+    border: 1.5px solid var(--line2);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0; transition: all 0.15s; font-size: 10px; color: transparent;
+  }
+  .ch-row.st-progress .ch-dot { border-color: var(--txt1); color: var(--txt1); }
+  .ch-row.st-done .ch-dot { border-color: var(--txt1); background: var(--txt1); color: #000; }
+
+  .ch-name { flex: 1; font-size: 12px; color: var(--txt0); }
+  .ch-row.st-done .ch-name { text-decoration: line-through; color: var(--txt2); }
+
+  .ch-tag {
+    font-size: 10px; padding: 1px 6px; border-radius: 3px;
+    flex-shrink: 0; font-weight: 500;
+    background: var(--bg3); border: 1px solid var(--line2);
+  }
+  .ch-row.st-progress .ch-tag { color: var(--txt1); }
+  .ch-row.st-done .ch-tag { color: var(--txt2); }
+
+  .ch-del {
+    background: none; border: none; cursor: pointer;
+    color: var(--txt3); padding: 2px; border-radius: 3px;
+    font-size: 12px; opacity: 0;
+    transition: opacity 0.1s, color 0.1s; flex-shrink: 0;
+  }
+  .ch-row:hover .ch-del { opacity: 1; }
+  .ch-del:hover { color: var(--txt0); }
+
+  /* empty */
+  .empty { text-align: center; padding: 64px 20px; }
+  .empty i { font-size: 28px; color: var(--txt3); display: block; margin-bottom: 12px; }
+  .empty p { font-size: 13px; color: var(--txt2); font-weight: 500; }
+  .empty small { font-size: 11px; color: var(--txt3); display: block; margin-top: 4px; }
+
+  /* session bar */
+  #session {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 16px; height: 42px;
+    background: var(--bg1); border-top: 1px solid var(--line);
+    flex-shrink: 0;
+  }
+  #session .s-left { display: flex; align-items: center; gap: 7px; flex: 1; }
+  .s-dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--txt3); flex-shrink: 0; transition: background 0.3s;
+  }
+  .s-dot.active { background: var(--txt0); }
+  .s-label { font-size: 11px; color: var(--txt2); }
+  .s-label strong { color: var(--txt1); font-weight: 500; }
+  #timer {
+    font-size: 12px; font-weight: 500; color: var(--txt1);
+    font-variant-numeric: tabular-nums; letter-spacing: 0.04em;
+    min-width: 40px; background: var(--bg2); border: 1px solid var(--line2);
+    padding: 3px 8px; border-radius: 5px;
+  }
+</style>
+</head>
+<body>
+
+<div id="shell">
+  <div id="topbar">
+    <div class="logo">
+      <i class="ti ti-books"></i>
+      Exit Exam Tracker
+    </div>
+    <div class="top-stats">
+      <div class="tstat"><strong id="st-courses">0</strong> courses</div>
+      <div class="tstat"><strong id="st-total">0</strong> chapters</div>
+      <div class="tstat"><strong id="st-done">0</strong> done</div>
+    </div>
+  </div>
+
+  <div id="prog-wrap">
+    <div class="prog-label">Overall progress</div>
+    <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    <div class="prog-pct" id="prog-pct">0%</div>
+  </div>
+
+  <div id="body">
+    <div id="sidebar">
+      <div id="sidebar-scroll">
+        <div class="sb-heading">Courses</div>
+        <div id="course-list"></div>
+      </div>
+      <div id="add-course-row">
+        <input id="course-input" type="text" placeholder="New course, press Enter…" />
+      </div>
+    </div>
+
+    <div id="main">
+      <div id="main-header">
+        <div style="flex:1;min-width:0">
+          <div id="main-title">No course selected</div>
+          <div id="main-sub">Pick a course from the sidebar to begin</div>
+        </div>
+        <button class="btn" id="btn-add-ch" style="display:none" onclick="focusChInput()">
+          <i class="ti ti-plus"></i> Add chapter
+        </button>
+        <button class="btn btn-ghost" id="btn-del-course" style="display:none" onclick="deleteCourse()">
+          <i class="ti ti-trash"></i>
+        </button>
+      </div>
+
+      <div id="main-scroll">
+        <div id="empty-home" class="empty">
+          <i class="ti ti-arrow-left"></i>
+          <p>Select a course</p>
+          <small>Choose from the sidebar or add a new one</small>
+        </div>
+        <div id="course-view" style="display:none">
+          <div id="add-ch-row">
+            <input id="ch-input" type="text" placeholder="Add a chapter or topic…" />
+            <button class="btn btn-primary" onclick="addChapter()"><i class="ti ti-plus"></i> Add</button>
+          </div>
+          <div id="ch-container"></div>
+        </div>
+      </div>
+
+      <div id="session">
+        <div class="s-left">
+          <div class="s-dot" id="sdot"></div>
+          <div class="s-label">Session &mdash; <strong id="slabel">idle</strong></div>
+        </div>
+        <div id="timer">00:00</div>
+        <button class="btn" id="timer-btn" onclick="toggleTimer()"><i class="ti ti-player-play" id="ticon"></i> Start</button>
+        <button class="btn" onclick="resetTimer()"><i class="ti ti-refresh"></i></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+var S = { courses: [], active: null };
+
+function save() { try { localStorage.setItem('exit_exam_v2', JSON.stringify(S)); } catch(e) {} }
+function load() { try { var d = localStorage.getItem('exit_exam_v2'); if(d) { var p=JSON.parse(d); S.courses=p.courses||[]; S.active=p.active||null; } } catch(e) {} }
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,5); }
+
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function stats() {
+  var t=0,d=0,p=0;
+  S.courses.forEach(function(c){ c.chapters.forEach(function(ch){ t++; if(ch.s==='done')d++; else if(ch.s==='prog')p++; }); });
+  return { t:t, d:d, p:p, pct: t ? Math.round(d/t*100) : 0 };
+}
+
+function render() {
+  var st = stats();
+  document.getElementById('st-courses').textContent = S.courses.length;
+  document.getElementById('st-total').textContent = st.t;
+  document.getElementById('st-done').textContent = st.d;
+  document.getElementById('prog-fill').style.width = st.pct + '%';
+  document.getElementById('prog-pct').textContent = st.pct + '%';
+
+  var cl = document.getElementById('course-list');
+  cl.innerHTML = '';
+  S.courses.forEach(function(c) {
+    var done = c.chapters.filter(function(ch){ return ch.s==='done'; }).length;
+    var total = c.chapters.length;
+    var btn = document.createElement('button');
+    btn.className = 'course-btn' + (S.active===c.id ? ' active' : '');
+    btn.innerHTML = '<i class="ti ti-book cb-icon"></i><span class="cb-name">' + esc(c.name) + '</span><span class="cb-badge">' + done + '/' + total + '</span>';
+    btn.addEventListener('click', function(){ selectCourse(c.id); });
+    cl.appendChild(btn);
+  });
+
+  var course = S.courses.find(function(c){ return c.id===S.active; });
+  if (!course) {
+    document.getElementById('empty-home').style.display = 'block';
+    document.getElementById('course-view').style.display = 'none';
+    document.getElementById('main-title').textContent = 'No course selected';
+    document.getElementById('main-sub').textContent = 'Pick a course from the sidebar';
+    document.getElementById('btn-add-ch').style.display = 'none';
+    document.getElementById('btn-del-course').style.display = 'none';
+    return;
+  }
+
+  document.getElementById('empty-home').style.display = 'none';
+  document.getElementById('course-view').style.display = 'block';
+  document.getElementById('main-title').textContent = course.name;
+  var done2 = course.chapters.filter(function(ch){ return ch.s==='done'; }).length;
+  document.getElementById('main-sub').textContent = course.chapters.length + ' chapters · ' + done2 + ' completed';
+  document.getElementById('btn-add-ch').style.display = 'inline-flex';
+  document.getElementById('btn-del-course').style.display = 'inline-flex';
+
+  var container = document.getElementById('ch-container');
+  container.innerHTML = '';
+
+  var none = course.chapters.filter(function(ch){ return ch.s==='none'; });
+  var prog = course.chapters.filter(function(ch){ return ch.s==='prog'; });
+  var done = course.chapters.filter(function(ch){ return ch.s==='done'; });
+
+  if (course.chapters.length === 0) {
+    container.innerHTML = '<div class="empty"><i class="ti ti-layers-subtract"></i><p>No chapters yet</p><small>Type above and press Enter to add one</small></div>';
+    return;
+  }
+
+  function renderGroup(items, label, cls, iconCls) {
+    if (!items.length) return;
+    var sec = document.createElement('div');
+    sec.style.marginBottom = '22px';
+    sec.innerHTML = '<div class="group-label ' + cls + '"><i class="ti ' + iconCls + '"></i>' + label + ' <span style="color:var(--txt3);font-weight:400;letter-spacing:0">(' + items.length + ')</span></div>';
+    var list = document.createElement('div');
+    list.className = 'ch-list';
+    items.forEach(function(ch) {
+      var row = document.createElement('div');
+      row.className = 'ch-row ' + (ch.s==='prog'?'st-progress':ch.s==='done'?'st-done':'');
+      var dotIcon = ch.s==='done' ? '<i class="ti ti-check"></i>' : ch.s==='prog' ? '<i class="ti ti-point-filled" style="font-size:7px"></i>' : '';
+      var tag = ch.s==='prog' ? '<span class="ch-tag">in progress</span>' : ch.s==='done' ? '<span class="ch-tag">done</span>' : '';
+      row.innerHTML = '<div class="ch-dot">' + dotIcon + '</div><span class="ch-name">' + esc(ch.name) + '</span>' + tag + '<button class="ch-del" title="Delete"><i class="ti ti-x"></i></button>';
+      row.addEventListener('click', function(e) { if (!e.target.closest('.ch-del')) cycle(course.id, ch.id); });
+      row.querySelector('.ch-del').addEventListener('click', function(e) { e.stopPropagation(); delChapter(course.id, ch.id); });
+      list.appendChild(row);
+    });
+    sec.appendChild(list);
+    container.appendChild(sec);
+  }
+
+  renderGroup(prog, 'In progress', 'g-progress', 'ti-loader');
+  renderGroup(none, 'Not started', '', 'ti-circle');
+  renderGroup(done, 'Completed', 'g-done', 'ti-circle-check');
+}
+
+function selectCourse(id) { S.active = id; save(); render(); }
+
+function deleteCourse() {
+  if (!S.active) return;
+  var c = S.courses.find(function(c){ return c.id===S.active; });
+  if (!c) return;
+  if (!confirm('Delete "' + c.name + '" and all its chapters?')) return;
+  S.courses = S.courses.filter(function(x){ return x.id!==S.active; });
+  S.active = S.courses.length ? S.courses[0].id : null;
+  save(); render();
+}
+
+function addCourse(name) {
+  if (!name.trim()) return;
+  var c = { id: uid(), name: name.trim(), chapters: [] };
+  S.courses.push(c);
+  S.active = c.id;
+  save(); render();
+}
+
+function addChapter() {
+  var inp = document.getElementById('ch-input');
+  var val = inp.value.trim();
+  if (!val) return;
+  var course = S.courses.find(function(c){ return c.id===S.active; });
+  if (!course) return;
+  course.chapters.push({ id: uid(), name: val, s: 'none' });
+  inp.value = '';
+  save(); render();
+  inp.focus();
+}
+
+function cycle(cid, chid) {
+  var course = S.courses.find(function(c){ return c.id===cid; });
+  if (!course) return;
+  var ch = course.chapters.find(function(c){ return c.id===chid; });
+  if (!ch) return;
+  ch.s = ch.s==='none' ? 'prog' : ch.s==='prog' ? 'done' : 'none';
+  save(); render();
+}
+
+function delChapter(cid, chid) {
+  var course = S.courses.find(function(c){ return c.id===cid; });
+  if (!course) return;
+  course.chapters = course.chapters.filter(function(c){ return c.id!==chid; });
+  save(); render();
+}
+
+function focusChInput() {
+  var inp = document.getElementById('ch-input');
+  if (inp) { inp.focus(); inp.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+}
+
+document.getElementById('course-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') { addCourse(this.value); this.value = ''; }
+});
+document.getElementById('ch-input').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') addChapter();
+});
+
+/* Timer */
+var timerOn = false, timerSec = 0, timerIv = null;
+function pad(n) { return String(n).padStart(2,'0'); }
+function updateTimerDisplay() {
+  var m = Math.floor(timerSec/60), s = timerSec%60;
+  document.getElementById('timer').textContent = pad(m) + ':' + pad(s);
+}
+function toggleTimer() {
+  if (timerOn) {
+    clearInterval(timerIv); timerOn = false;
+    document.getElementById('timer-btn').innerHTML = '<i class="ti ti-player-play" id="ticon"></i> Start';
+    document.getElementById('slabel').textContent = 'paused';
+    document.getElementById('sdot').classList.remove('active');
+  } else {
+    timerOn = true;
+    document.getElementById('timer-btn').innerHTML = '<i class="ti ti-player-pause" id="ticon"></i> Pause';
+    document.getElementById('slabel').textContent = 'active';
+    document.getElementById('sdot').classList.add('active');
+    timerIv = setInterval(function(){ timerSec++; updateTimerDisplay(); }, 1000);
+  }
+}
+function resetTimer() {
+  clearInterval(timerIv); timerOn = false; timerSec = 0;
+  document.getElementById('timer-btn').innerHTML = '<i class="ti ti-player-play" id="ticon"></i> Start';
+  document.getElementById('slabel').textContent = 'idle';
+  document.getElementById('sdot').classList.remove('active');
+  updateTimerDisplay();
+}
+
+load();
+render();
+</script>
+</body>
+</html>
